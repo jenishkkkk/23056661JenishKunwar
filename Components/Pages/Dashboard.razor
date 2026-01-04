@@ -1,0 +1,689 @@
+@page "/dashboard"
+@inject Dailyupdate.Services.AuthService AuthService
+@inject Dailyupdate.Services.JournalService JournalService
+@inject Dailyupdate.Services.ThemeService ThemeService
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<div class="@($"dashboard-container {ThemeService.GetThemeClass()}")"  >
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            <span>Journal</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-item active">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="/calendar" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <span>Calendar</span>
+            </a>
+            <a href="/new-entry" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                <span>New Entry</span>
+            </a>
+            <a href="/entries" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="8" y1="6" x2="21" y2="6"/>
+                    <line x1="8" y1="12" x2="21" y2="12"/>
+                    <line x1="8" y1="18" x2="21" y2="18"/>
+                    <line x1="3" y1="6" x2="3.01" y2="6"/>
+                    <line x1="3" y1="12" x2="3.01" y2="12"/>
+                    <line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+                <span>All Entries</span>
+            </a>
+            <a href="/tags" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                    <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+                <span>Tags</span>
+            </a>
+            <a href="/analytics" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="20" x2="18" y2="10"/>
+                    <line x1="12" y1="20" x2="12" y2="4"/>
+                    <line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+                <span>Analytics</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="/settings" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 1v6m0 6v6m9-9h-6m-6 0H3"/>
+                </svg>
+                <span>Settings</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="content-header">
+            <div class="header-text">
+                <h1>Dashboard</h1>
+                <p>Welcome back! Here's your journaling overview.</p>
+            </div>
+            <div class="header-actions">
+                <ThemeToggle />
+                <button class="new-entry-btn" @onclick='() => Navigation.NavigateTo("/new-entry")'>+ New Entry</button>
+                <div class="user-avatar">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card streak-card">
+                <div class="metric-icon green">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <div class="metric-content">
+                    <div class="metric-value">@currentStreak</div>
+                    <div class="metric-label">Day Streak</div>
+                    <div class="metric-trend positive">Keep it going!</div>
+                </div>
+            </div>
+
+            <div class="metric-card longest-streak-card">
+                <div class="metric-icon gold">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M12 2v6M9 8l3-3 3 3"/>
+                    </svg>
+                </div>
+                <div class="metric-content">
+                    <div class="metric-value">@longestStreak</div>
+                    <div class="metric-label">Longest Streak</div>
+                    <div class="metric-date">@(longestStreak > 0 ? "All time" : "Not yet")</div>
+                </div>
+            </div>
+
+            <div class="metric-card entries-card">
+                <div class="metric-icon blue">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    </svg>
+                </div>
+                <div class="metric-content">
+                    <div class="metric-value">@totalEntries</div>
+                    <div class="metric-label">Journal Entries</div>
+                    <div class="metric-trend blue">Total entries</div>
+                </div>
+            </div>
+
+            <div class="metric-card words-card">
+                <div class="metric-icon purple">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <polyline points="10 9 9 9 8 9"/>
+                    </svg>
+                </div>
+                <div class="metric-content">
+                    <div class="metric-value">@((int)avgWordsPerEntry)</div>
+                    <div class="metric-label">Words per Entry</div>
+                    <div class="metric-trend purple">Average</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="analytics-grid">
+            <div class="analytics-panel mood-distribution">
+                <div class="panel-header">
+                    <h3>Mood Distribution</h3>
+                    <div class="date-filter">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                        <span>Last 30 days</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="pie-chart-wrapper">
+                        <div class="pie-chart">
+                            <div class="pie-segment segment-1" style="--percentage: 35; --color: #27ae60;"></div>
+                            <div class="pie-segment segment-2" style="--percentage: 25; --color: #34495e;"></div>
+                            <div class="pie-segment segment-3" style="--percentage: 15; --color: #e67e22;"></div>
+                            <div class="pie-segment segment-4" style="--percentage: 10; --color: #3498db;"></div>
+                            <div class="pie-segment segment-5" style="--percentage: 8; --color: #e74c3c;"></div>
+                            <div class="pie-segment segment-6" style="--percentage: 7; --color: #9b59b6;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #27ae60;"></span>
+                        <span>Happy (35%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #34495e;"></span>
+                        <span>Neutral (25%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #e67e22;"></span>
+                        <span>Excited (15%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #3498db;"></span>
+                        <span>Grateful (10%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #e74c3c;"></span>
+                        <span>Sad (8%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #9b59b6;"></span>
+                        <span>Anxious (7%)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="analytics-panel most-used-tags">
+                <div class="panel-header">
+                    <h3>Most Used Tags</h3>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                        <line x1="7" y1="7" x2="7.01" y2="7"/>
+                    </svg>
+                </div>
+                <div class="tags-list">
+                    <div class="tag-item">
+                        <span class="tag-dot blue"></span>
+                        <span class="tag-name">#gratitude</span>
+                        <span class="tag-count">24</span>
+                    </div>
+                    <div class="tag-item">
+                        <span class="tag-dot green"></span>
+                        <span class="tag-name">#work</span>
+                        <span class="tag-count">18</span>
+                    </div>
+                    <div class="tag-item">
+                        <span class="tag-dot purple"></span>
+                        <span class="tag-name">#family</span>
+                        <span class="tag-count">15</span>
+                    </div>
+                    <div class="tag-item">
+                        <span class="tag-dot orange"></span>
+                        <span class="tag-name">#travel</span>
+                        <span class="tag-count">12</span>
+                    </div>
+                    <div class="tag-item">
+                        <span class="tag-dot red"></span>
+                        <span class="tag-name">#goals</span>
+                        <span class="tag-count">9</span>
+                    </div>
+                    <div class="tag-item">
+                        <span class="tag-dot dark-blue"></span>
+                        <span class="tag-name">#reflection</span>
+                        <span class="tag-count">7</span>
+                    </div>
+                </div>
+                <button class="view-all-btn">View All Tags</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .dashboard-container {
+        display: flex;
+        height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: #f5f5f5;
+    }
+
+    .sidebar {
+        width: 220px;
+        background: white;
+        border-right: 1px solid #e0e0e0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sidebar-header {
+        padding: 1.5rem;
+        background: #34495e;
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+
+    .sidebar-nav {
+        flex: 1;
+        padding: 1rem 0;
+    }
+
+    .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1.5rem;
+        color: #2c3e50;
+        text-decoration: none;
+        transition: background 0.2s;
+        font-size: 0.95rem;
+    }
+
+    .nav-item:hover {
+        background: #f8f9fa;
+    }
+
+    .nav-item.active {
+        background: #e3f2fd;
+        color: #1976d2;
+        font-weight: 600;
+    }
+
+    .sidebar-footer {
+        border-top: 1px solid #e0e0e0;
+        padding-top: 0.5rem;
+    }
+
+    .main-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 2rem;
+    }
+
+    .content-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 2rem;
+    }
+
+    .header-text h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0 0 0.5rem 0;
+    }
+
+    .header-text p {
+        font-size: 1rem;
+        color: #7f8c8d;
+        margin: 0;
+    }
+
+    .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .new-entry-btn {
+        background: #9B59B6;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+
+    .new-entry-btn:hover {
+        background: #8e44ad;
+    }
+
+    .user-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #ecf0f1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #7f8c8d;
+    }
+
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .metric-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        display: flex;
+        gap: 1rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .metric-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .metric-icon.green {
+        background: #e8f8f5;
+        color: #27ae60;
+    }
+
+    .metric-icon.gold {
+        background: #fef9e7;
+        color: #f39c12;
+    }
+
+    .metric-icon.blue {
+        background: #ebf5fb;
+        color: #3498db;
+    }
+
+    .metric-icon.purple {
+        background: #f4ecf7;
+        color: #9b59b6;
+    }
+
+    .metric-content {
+        flex: 1;
+    }
+
+    .metric-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        line-height: 1;
+        margin-bottom: 0.25rem;
+    }
+
+    .metric-label {
+        font-size: 0.9rem;
+        color: #7f8c8d;
+        margin-bottom: 0.25rem;
+    }
+
+    .metric-trend {
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .metric-trend.positive {
+        color: #27ae60;
+    }
+
+    .metric-trend.blue {
+        color: #3498db;
+    }
+
+    .metric-trend.purple {
+        color: #9b59b6;
+    }
+
+    .metric-date {
+        font-size: 0.85rem;
+        color: #95a5a6;
+    }
+
+    .analytics-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+    }
+
+    .analytics-panel {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .panel-header h3 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0;
+    }
+
+    .date-filter {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+
+    .chart-container {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+        min-height: 250px;
+    }
+
+    .pie-chart-wrapper {
+        width: 250px;
+        height: 250px;
+        position: relative;
+    }
+
+    .pie-chart {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        position: relative;
+        background: conic-gradient(
+            #27ae60 0% 35%,
+            #34495e 35% 60%,
+            #e67e22 60% 75%,
+            #3498db 75% 85%,
+            #e74c3c 85% 93%,
+            #9b59b6 93% 100%
+        );
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .chart-legend {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+        color: #2c3e50;
+    }
+
+    .legend-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+
+    .tags-list {
+        margin-bottom: 1.5rem;
+    }
+
+    .tag-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .tag-item:last-child {
+        border-bottom: none;
+    }
+
+    .tag-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .tag-dot.blue { background: #3498db; }
+    .tag-dot.green { background: #27ae60; }
+    .tag-dot.purple { background: #9b59b6; }
+    .tag-dot.orange { background: #e67e22; }
+    .tag-dot.red { background: #e74c3c; }
+    .tag-dot.dark-blue { background: #2980b9; }
+
+    .tag-name {
+        flex: 1;
+        color: #2c3e50;
+        font-size: 0.95rem;
+    }
+
+    .tag-count {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .view-all-btn {
+        width: 100%;
+        padding: 0.75rem;
+        background: #3498db;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+
+    .view-all-btn:hover {
+        background: #2980b9;
+    }
+
+    /* Dark theme styles */
+    .dark-theme .dashboard-container {
+        background: #1a1a1a;
+    }
+
+    .dark-theme .sidebar {
+        background: #2c2c2c;
+        border-right-color: #3a3a3a;
+    }
+
+    .dark-theme .nav-item {
+        color: #ecf0f1;
+    }
+
+    .dark-theme .nav-item:hover {
+        background: #3a3a3a;
+    }
+
+    .dark-theme .nav-item.active {
+        background: #3a3a3a;
+        color: #64b5f6;
+    }
+
+    .dark-theme .header-text h1 {
+        color: #ecf0f1;
+    }
+
+    .dark-theme .header-text p {
+        color: #95a5a6;
+    }
+
+    .dark-theme .metric-card,
+    .dark-theme .analytics-panel {
+        background: #2c2c2c;
+    }
+
+    .dark-theme .metric-value {
+        color: #ecf0f1;
+    }
+
+    .dark-theme .panel-header h3 {
+        color: #ecf0f1;
+    }
+
+    .dark-theme .tag-name,
+    .dark-theme .legend-item {
+        color: #ecf0f1;
+    }
+</style>
+
+@code {
+    private int currentStreak = 0;
+    private int longestStreak = 0;
+    private int totalEntries = 0;
+    private double avgWordsPerEntry = 0;
+    private Dictionary<string, int> moodDistribution = new();
+    private List<Models.Tag> topTags = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        ThemeService.OnThemeChanged += StateHasChanged;
+        await LoadDashboardData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        currentStreak = await JournalService.GetCurrentStreakAsync();
+        longestStreak = await JournalService.GetLongestStreakAsync();
+        totalEntries = await JournalService.GetTotalEntriesCountAsync();
+        avgWordsPerEntry = await JournalService.GetAverageWordsPerEntryAsync();
+        moodDistribution = await JournalService.GetMoodDistributionAsync();
+        topTags = (await JournalService.GetAllTagsAsync())
+            .OrderByDescending(t => t.JournalEntries.Count)
+            .Take(6)
+            .ToList();
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        ThemeService.OnThemeChanged -= StateHasChanged;
+    }
+}
+

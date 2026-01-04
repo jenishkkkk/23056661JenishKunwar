@@ -1,0 +1,187 @@
+@page "/entry/{id:int}"
+@inject Dailyupdate.Services.AuthService AuthService
+@inject Dailyupdate.Services.JournalService JournalService
+@inject Dailyupdate.Services.ThemeService ThemeService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+<PageTitle>@(entry?.Title ?? "Entry")</PageTitle>
+
+<div class="@($"entry-detail-container {ThemeService.GetThemeClass()}")">
+    <div class="main-content">
+        @if (entry != null)
+        {
+            <div class="entry-header">
+                <button class="back-btn" @onclick='() => Navigation.NavigateTo("/entries")'>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="15 18 9 12 15 6"/>
+                    </svg>
+                    Back
+                </button>
+                <div class="header-actions">
+                    <ThemeToggle />
+                    <button class="edit-btn" @onclick='() => Navigation.NavigateTo($"/edit-entry/{Id}")'>Edit</button>
+                    <button class="delete-btn" @onclick="ShowDeleteConfirmation">Delete</button>
+                </div>
+            </div>
+
+            <div class="entry-content">
+                <h1 class="entry-title">@entry.Title</h1>
+                <div class="entry-meta">
+                    <span class="entry-date">@entry.CreatedDate.ToString("MMMM d, yyyy • h:mm tt")</span>
+                    @if (entry.UpdatedDate != entry.CreatedDate)
+                    {
+                        <span class="entry-updated">(Updated: @entry.UpdatedDate.ToString("MMM d, yyyy"))</span>
+                    }
+                </div>
+
+                @if (!string.IsNullOrEmpty(entry.Mood))
+                {
+                    <div class="entry-mood-badge">@GetMoodEmoji(entry.Mood) @entry.Mood</div>
+                }
+
+                @if (entry.Tags.Any())
+                {
+                    <div class="entry-tags">
+                        @foreach (var tag in entry.Tags)
+                        {
+                            <span class="tag" style="background-color: @tag.Color">@tag.Name</span>
+                        }
+                    </div>
+                }
+
+                <div class="entry-body">
+                    @((MarkupString)renderedContent)
+                </div>
+            </div>
+        }
+        else if (loading)
+        {
+            <div class="loading">Loading...</div>
+        }
+        else
+        {
+            <div class="not-found">
+                <h2>Entry not found</h2>
+                <button class="back-btn" @onclick='() => Navigation.NavigateTo("/entries")'>Go to Entries</button>
+            </div>
+        }
+    </div>
+</div>
+
+@if (showDeleteModal)
+{
+    <div class="modal-overlay" @onclick="CancelDelete">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <h3>Delete Entry?</h3>
+            <p>Are you sure you want to delete "<strong>@entry?.Title</strong>"? This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn-cancel" @onclick="CancelDelete">Cancel</button>
+                <button class="btn-delete" @onclick="ConfirmDelete">Delete</button>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .entry-detail-container { min-height: 100vh; background: #f5f5f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
+    .main-content { max-width: 800px; margin: 0 auto; padding: 2rem; }
+    .entry-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .back-btn { background: white; border: 2px solid #e0e0e0; padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-weight: 600; transition: all 0.3s; }
+    .back-btn:hover { border-color: #9B59B6; color: #9B59B6; }
+    .header-actions { display: flex; gap: 1rem; align-items: center; }
+    .edit-btn { background: #3498db; color: white; border: none; padding: 0.5rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.3s; }
+    .edit-btn:hover { background: #2980b9; }
+    .delete-btn { background: #e74c3c; color: white; border: none; padding: 0.5rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.3s; }
+    .delete-btn:hover { background: #c0392b; }
+    .entry-content { background: white; border-radius: 12px; padding: 3rem; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); }
+    .entry-title { font-size: 2.5rem; font-weight: 700; color: #2c3e50; margin: 0 0 1rem 0; }
+    .entry-meta { color: #7f8c8d; margin-bottom: 1.5rem; display: flex; gap: 1rem; }
+    .entry-mood-badge { display: inline-block; padding: 0.5rem 1rem; background: #ecf0f1; border-radius: 12px; font-weight: 600; margin-bottom: 1rem; }
+    .entry-tags { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .tag { padding: 0.5rem 1rem; border-radius: 12px; color: white; font-weight: 500; }
+    .entry-body { line-height: 1.8; color: #2c3e50; font-size: 1.05rem; }
+    .entry-body h1 { font-size: 2rem; margin-top: 2rem; }
+    .entry-body h2 { font-size: 1.5rem; margin-top: 1.5rem; }
+    .entry-body h3 { font-size: 1.25rem; margin-top: 1rem; }
+    .entry-body p { margin-bottom: 1rem; }
+    .entry-body code { background: #f4f4f4; padding: 0.2rem 0.4rem; border-radius: 4px; font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; }
+    .entry-body a { color: #3498db; text-decoration: none; }
+    .entry-body a:hover { text-decoration: underline; }
+    .loading, .not-found { text-align: center; padding: 4rem 2rem; }
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+    .modal-content { background: white; border-radius: 12px; padding: 2rem; max-width: 500px; }
+    .modal-content h3 { margin: 0 0 1rem 0; }
+    .modal-actions { display: flex; gap: 1rem; margin-top: 2rem; justify-content: flex-end; }
+    .btn-cancel { background: #ecf0f1; color: #2c3e50; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .btn-delete { background: #e74c3c; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+    /* Dark theme */
+    .dark-theme .entry-detail-container { background: #1a1a1a; }
+    .dark-theme .entry-content { background: #2c2c2c; }
+    .dark-theme .entry-title, .dark-theme .entry-body { color: #ecf0f1; }
+    .dark-theme .entry-mood-badge { background: #3a3a3a; color: #ecf0f1; }
+    .dark-theme .back-btn { background: #3a3a3a; color: #ecf0f1; border-color: #4a4a4a; }
+    .dark-theme .modal-content { background: #2c2c2c; color: #ecf0f1; }
+</style>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Models.JournalEntry? entry;
+    private string renderedContent = "";
+    private bool loading = true;
+    private bool showDeleteModal = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        ThemeService.OnThemeChanged += StateHasChanged;
+        await LoadEntry();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadEntry();
+    }
+
+    private async Task LoadEntry()
+    {
+        loading = true;
+        entry = await JournalService.GetEntryByIdAsync(Id);
+        
+        if (entry != null)
+        {
+            renderedContent = await JSRuntime.InvokeAsync<string>("markdownPreview.render", entry.Content);
+        }
+        
+        loading = false;
+        StateHasChanged();
+    }
+
+    private void ShowDeleteConfirmation() => showDeleteModal = true;
+    private void CancelDelete() => showDeleteModal = false;
+
+    private async Task ConfirmDelete()
+    {
+        if (entry != null)
+        {
+            await JournalService.DeleteEntryAsync(entry.Id);
+            Navigation.NavigateTo("/entries");
+        }
+    }
+
+    private string GetMoodEmoji(string mood) => mood switch
+    {
+        "Happy" => "😊", "Sad" => "😢", "Excited" => "🎉",
+        "Grateful" => "🙏", "Anxious" => "😰", "Neutral" => "😐",
+        _ => "📝"
+    };
+
+    public void Dispose() => ThemeService.OnThemeChanged -= StateHasChanged;
+}

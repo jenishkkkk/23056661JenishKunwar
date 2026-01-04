@@ -1,0 +1,194 @@
+@page "/edit-entry/{id:int}"
+@inject Dailyupdate.Services.AuthService AuthService
+@inject Dailyupdate.Services.JournalService JournalService
+@inject Dailyupdate.Services.ThemeService ThemeService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+<PageTitle>Edit Entry</PageTitle>
+
+@* Reuse most of NewEntry.razor structure but pre-populate with existing entry data *@
+<div class="@($"entry-editor-container {ThemeService.GetThemeClass()}")">
+    <div class="main-content">
+        @if (entry != null)
+        {
+            <div class="content-header">
+                <div class="header-text">
+                    <h1>Edit Entry</h1>
+                    <p>Last updated: @entry.UpdatedDate.ToString("MMMM d, yyyy • h:mm tt")</p>
+                </div>
+                <div class="header-actions">
+                    <ThemeToggle />
+                    <button class="cancel-btn" @onclick="HandleCancel">Cancel</button>
+                    <button class="save-btn" @onclick="HandleSave" disabled="@(saving || string.IsNullOrWhiteSpace(title))">
+                        @(saving ? "Saving..." : "Update Entry")
+                    </button>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="error-banner">@errorMessage</div>
+            }
+
+            <div style="background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+                <input type="text" style="width: 100%; font-size: 1.5rem; font-weight: 700; border: none; border-bottom: 2px solid #e0e0e0; padding: 0.75rem 0; margin-bottom: 1.5rem;" placeholder="Entry Title" @bind="title" />
+                
+                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <label style="display: block; font-weight: 600; margin-bottom: 0.5rem;">Mood</label>
+                        <select style="width: 100%; padding: 0.75rem; border: 2px solid #e0e0e0; border-radius: 8px;" @bind="mood">
+                            <option value="">Select mood...</option>
+                            <option value="Happy">😊 Happy</option>
+                            <option value="Sad">😢 Sad</option>
+                            <option value="Excited">🎉 Excited</option>
+                            <option value="Grateful">🙏 Grateful</option>
+                            <option value="Anxious">😰 Anxious</option>
+                            <option value="Neutral">😐 Neutral</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 600; margin-bottom: 0.5rem;">Tags</label>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem; border: 2px solid #e0e0e0; border-radius: 8px; min-height: 44px;">
+                            <input type="text" style="flex: 1; border: none; padding: 0.25rem;" placeholder="Add tag..." @bind="newTagInput" @bind:event="oninput" @onkeydown="HandleTagKeyDown" />
+                            @foreach (var tag in selectedTags)
+                            {
+                                <span style="padding: 0.25rem 0.75rem; border-radius: 12px; color: white; background-color: @tag.Color;">
+                                    @tag.Name
+                                    <button style="background: none; border: none; color: white; cursor: pointer;" @onclick="() => selectedTags.Remove(tag)">×</button>
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; min-height: 400px;">
+                    <div>
+                        <h3 style="font-size: 0.9rem; color: #7f8c8d; margin-bottom: 1rem;">WRITE</h3>
+                        <textarea @ref="contentTextArea" style="width: 100%; height: 100%; padding: 1rem; border: 2px solid #e0e0e0; border-radius: 8px; font-family: Monaco, monospace; resize: none;" @bind="content" @bind:event="oninput"></textarea>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 0.9rem; color: #7f8c8d; margin-bottom: 1rem;">PREVIEW</h3>
+                        <div style="padding: 1rem; border: 2px solid #e0e0e0; border-radius: 8px; overflow-y: auto; height: 100%;">
+                            @((MarkupString)renderedContent)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div>Loading...</div>
+        }
+    </div>
+</div>
+
+<style>
+    .entry-editor-container { min-height: 100vh; background: #f5f5f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .main-content { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+    .content-header { display: flex; justify-content: space-between; margin-bottom: 2rem; }
+    .header-text h1 { font-size: 2rem; font-weight: 700; margin: 0 0 0.5rem 0; }
+    .header-actions { display: flex; gap: 1rem; align-items: center; }
+    .cancel-btn { background: #ecf0f1; color: #2c3e50; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .save-btn { background: #27ae60; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .save-btn:disabled { background: #bdc3c7; cursor: not-allowed; }
+    .error-banner { background: #e74c3c; color: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; }
+    
+    .dark-theme .entry-editor-container { background: #1a1a1a; }
+    .dark-theme .header-text h1 { color: #ecf0f1; }
+</style>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private ElementReference contentTextArea;
+    private Models.JournalEntry? entry;
+    private string title = "";
+    private string content = "";
+    private string renderedContent = "";
+    private string? mood;
+    private string newTagInput = "";
+    private List<Models.Tag> selectedTags = new();
+    private List<Models.Tag> availableTags = new();
+    private bool saving = false;
+    private string errorMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        ThemeService.OnThemeChanged += StateHasChanged;
+        entry = await JournalService.GetEntryByIdAsync(Id);
+        
+        if (entry != null)
+        {
+            title = entry.Title;
+            content = entry.Content;
+            mood = entry.Mood;
+            selectedTags = entry.Tags.ToList();
+        }
+        
+        availableTags = await JournalService.GetAllTagsAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!string.IsNullOrWhiteSpace(content))
+        {
+            renderedContent = await JSRuntime.InvokeAsync<string>("markdownPreview.render", content);
+            StateHasChanged();
+        }
+    }
+
+    private void HandleTagKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(newTagInput))
+        {
+            var tagName = newTagInput.Trim();
+            var existingTag = availableTags.FirstOrDefault(t => t.Name.Equals(tagName, StringComparison.OrdinalIgnoreCase));
+            
+            if (existingTag != null && !selectedTags.Contains(existingTag))
+            {
+                selectedTags.Add(existingTag);
+            }
+            else if (existingTag == null)
+            {
+                var newTag = new Models.Tag { Name = tagName, Color = "#3498db" };
+                selectedTags.Add(newTag);
+            }
+            
+            newTagInput = "";
+        }
+    }
+
+    private async Task HandleSave()
+    {
+        saving = true;
+        errorMessage = "";
+        StateHasChanged();
+
+        try
+        {
+            var tagNames = selectedTags.Select(t => t.Name).ToList();
+            await JournalService.UpdateEntryAsync(Id, title, content, mood, tagNames);
+            Navigation.NavigateTo($"/entry/{Id}");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to update entry: {ex.Message}";
+        }
+        finally
+        {
+            saving = false;
+            StateHasChanged();
+        }
+    }
+
+    private void HandleCancel() => Navigation.NavigateTo($"/entry/{Id}");
+
+    public void Dispose() => ThemeService.OnThemeChanged -= StateHasChanged;
+}

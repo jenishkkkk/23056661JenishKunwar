@@ -1,0 +1,763 @@
+@page "/new-entry"
+@inject Dailyupdate.Services.AuthService AuthService
+@inject Dailyupdate.Services.JournalService JournalService
+@inject Dailyupdate.Services.ThemeService ThemeService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+<div class="@($"entry-editor-container {ThemeService.GetThemeClass()}")">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            <span>Journal</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="/calendar" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <span>Calendar</span>
+            </a>
+            <a href="/new-entry" class="nav-item active">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                <span>New Entry</span>
+            </a>
+            <a href="/entries" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="8" y1="6" x2="21" y2="6"/>
+                    <line x1="8" y1="12" x2="21" y2="12"/>
+                    <line x1="8" y1="18" x2="21" y2="18"/>
+                    <line x1="3" y1="6" x2="3.01" y2="6"/>
+                    <line x1="3" y1="12" x2="3.01" y2="12"/>
+                    <line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+                <span>All Entries</span>
+            </a>
+            <a href="/tags" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                    <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+                <span>Tags</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="/settings" class="nav-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 1v6m0 6v6m9-9h-6m-6 0H3"/>
+                </svg>
+                <span>Settings</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="content-header">
+            <div class="header-text">
+                <h1>New Entry</h1>
+                <p>@DateTime.Now.ToString("MMMM d, yyyy")</p>
+            </div>
+            <div class="header-actions">
+                <ThemeToggle />
+                <button class="cancel-btn" @onclick="HandleCancel">Cancel</button>
+                <button class="save-btn" @onclick="HandleSave" disabled="@(saving || string.IsNullOrWhiteSpace(title))">
+                    @(saving ? "Saving..." : "Save Entry")
+                </button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="error-banner">@errorMessage</div>
+        }
+
+        <div class="entry-form">
+            <input type="text" class="title-input" placeholder="Entry Title" @bind="title" @bind:event="oninput" />
+            
+            <div class="metadata-row">
+                <div class="form-field">
+                    <label>Mood</label>
+                    <select class="mood-select" @bind="mood">
+                        <option value="">Select mood...</option>
+                        <option value="Happy">😊 Happy</option>
+                        <option value="Sad">😢 Sad</option>
+                        <option value="Excited">🎉 Excited</option>
+                        <option value="Grateful">🙏 Grateful</option>
+                        <option value="Anxious">😰 Anxious</option>
+                        <option value="Neutral">😐 Neutral</option>
+                    </select>
+                </div>
+                
+                <div class="form-field">
+                    <label>Tags</label>
+                    <div class="tag-input-container">
+                        <input type="text" class="tag-input" placeholder="Add tag..." @bind="newTagInput" @bind:event="oninput" @onkeydown="HandleTagKeyDown" />
+                        @foreach (var tag in selectedTags)
+                        {
+                            <span class="tag-badge" style="background-color: @tag.Color">
+                                @tag.Name
+                                <button class="tag-remove" @onclick="() => RemoveTag(tag)">×</button>
+                            </span>
+                        }
+                    </div>
+                    @if (showTagSuggestions && availableTags.Any())
+                    {
+                        <div class="tag-suggestions">
+                            @foreach (var tag in availableTags.Where(t => !selectedTags.Contains(t) && t.Name.Contains(newTagInput, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                <div class="tag-suggestion" @onclick="() => AddExistingTag(tag)">
+                                    <span class="tag-dot" style="background-color: @tag.Color"></span>
+                                    @tag.Name
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="markdown-toolbar">
+                <button class="toolbar-btn" @onclick='() => InsertMarkdown("**", "**")' title="Bold">
+                    <strong>B</strong>
+                </button>
+                <button class="toolbar-btn" @onclick='() => InsertMarkdown("*", "*")' title="Italic">
+                    <em>I</em>
+                </button>
+                <button class="toolbar-btn" @onclick='() => InsertMarkdown("# ", "")' title="Heading">H1</button>
+                <button class="toolbar-btn" @onclick='() => InsertMarkdown("## ", "")' title="Heading 2">H2</button>
+                <button class="toolbar-btn" @onclick='() => InsertMarkdown("### ", "")' title="Heading 3">H3</button>
+                <button class="toolbar-btn" @onclick='() => InsertMarkdown("- ", "")' title="List">• List</button>
+                <button class="toolbar-btn" @onclick='() => InsertMarkdown("[", "](url)")' title="Link">🔗</button>
+                <button class="toolbar-btn" @onclick='() => InsertMarkdown("`", "`")' title="Code">&lt;/&gt;</button>
+            </div>
+
+            <div class="split-editor">
+                <div class="editor-pane">
+                    <h3>Write</h3>
+                    <textarea @ref="contentTextArea" class="content-editor" placeholder="Write your thoughts in markdown..." @bind="content" @bind:event="oninput"></textarea>
+                </div>
+                <div class="preview-pane">
+                    <h3>Preview</h3>
+                    <div class="preview-content">
+                        @((MarkupString)renderedContent)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .entry-editor-container {
+        display: flex;
+        height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: #f5f5f5;
+    }
+
+    .sidebar {
+        width: 220px;
+        background: white;
+        border-right: 1px solid #e0e0e0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sidebar-header {
+        padding: 1.5rem;
+        background: #34495e;
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+
+    .sidebar-nav {
+        flex: 1;
+        padding: 1rem 0;
+    }
+
+    .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1.5rem;
+        color: #2c3e50;
+        text-decoration: none;
+        transition: background 0.2s;
+        font-size: 0.95rem;
+    }
+
+    .nav-item:hover {
+        background: #f8f9fa;
+    }
+
+    .nav-item.active {
+        background: #e3f2fd;
+        color: #1976d2;
+        font-weight: 600;
+    }
+
+    .sidebar-footer {
+        border-top: 1px solid #e0e0e0;
+        padding-top: 0.5rem;
+    }
+
+    .main-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 2rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .content-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 2rem;
+    }
+
+    .header-text h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0 0 0.5rem 0;
+    }
+
+    .header-text p {
+        font-size: 1rem;
+        color: #7f8c8d;
+        margin: 0;
+    }
+
+    .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .cancel-btn {
+        background: #ecf0f1;
+        color: #2c3e50;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+
+    .cancel-btn:hover {
+        background: #d5dbdb;
+    }
+
+    .save-btn {
+        background: #27ae60;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+
+    .save-btn:hover:not(:disabled) {
+        background: #229954;
+    }
+
+    .save-btn:disabled {
+        background: #bdc3c7;
+        cursor: not-allowed;
+    }
+
+    .error-banner {
+        background: #e74c3c;
+        color: white;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+    }
+
+    .entry-form {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        flex:  1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .title-input {
+        width: 100%;
+        font-size: 1.5rem;
+        font-weight: 700;
+        border: none;
+        border-bottom: 2px solid #e0e0e0;
+        padding: 0.75rem 0;
+        margin-bottom: 1.5rem;
+        box-sizing: border-box;
+    }
+
+    .title-input:focus {
+        outline: none;
+        border-bottom-color: #9B59B6;
+    }
+
+    .metadata-row {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .form-field label {
+        display: block;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .mood-select {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+
+    .mood-select:focus {
+        outline: none;
+        border-color: #9B59B6;
+    }
+
+    .tag-input-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        min-height: 44px;
+        align-items: center;
+    }
+
+    .tag-input-container:focus-within {
+        border-color: #9B59B6;
+    }
+
+    .tag-input {
+        flex: 1;
+        border: none;
+        padding: 0.25rem;
+        font-size: 1rem;
+        min-width: 120px;
+    }
+
+    .tag-input:focus {
+        outline: none;
+    }
+
+    .tag-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        color: white;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .tag-remove {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 1.2rem;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+    }
+
+    .tag-suggestions {
+        background: white;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        margin-top: 0.5rem;
+        max-height: 200px;
+        overflow-y: auto;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .tag-suggestion {
+        padding: 0.75rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: background 0.2s;
+    }
+
+    .tag-suggestion:hover {
+        background: #f8f9fa;
+    }
+
+    .tag-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+
+    .markdown-toolbar {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #e0e0e0;
+    }
+
+    .toolbar-btn {
+        padding: 0.5rem 0.75rem;
+        background: #f8f9fa;
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-weight: 600;
+    }
+
+    .toolbar-btn:hover {
+        background: #9B59B6;
+        color: white;
+        border-color: #9B59B6;
+    }
+
+    .split-editor {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        flex: 1;
+        min-height: 400px;
+    }
+
+    .editor-pane, .preview-pane {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .editor-pane h3, .preview-pane h3 {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #7f8c8d;
+        margin: 0 0 1rem 0;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .content-editor {
+        flex: 1;
+        width: 100%;
+        padding: 1rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        resize: none;
+    }
+
+    .content-editor:focus {
+        outline: none;
+        border-color: #9B59B6;
+    }
+
+    .preview-content {
+        flex: 1;
+        padding: 1rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        overflow-y: auto;
+        line-height: 1.6;
+    }
+
+    .preview-content h1 {
+        font-size: 2rem;
+        margin-top: 0;
+    }
+
+    .preview-content h2 {
+        font-size: 1.5rem;
+    }
+
+    .preview-content h3 {
+        font-size: 1.25rem;
+    }
+
+    .preview-content p {
+        margin-bottom: 1rem;
+    }
+
+    .preview-content code {
+        background: #f4f4f4;
+        padding: 0.2rem 0.4rem;
+        border-radius: 4px;
+        font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    }
+
+    .preview-content a {
+        color: #3498db;
+        text-decoration: none;
+    }
+
+    .preview-content a:hover {
+        text-decoration: underline;
+    }
+
+    /* Dark theme styles */
+    .dark-theme .entry-editor-container {
+        background: #1a1a1a;
+    }
+
+    .dark-theme .sidebar {
+        background: #2c2c2c;
+        border-right-color: #3a3a3a;
+    }
+
+    .dark-theme .nav-item {
+        color: #ecf0f1;
+    }
+
+    .dark-theme .nav-item:hover {
+        background: #3a3a3a;
+    }
+
+    .dark-theme .nav-item.active {
+        background: #3a3a3a;
+        color: #64b5f6;
+    }
+
+    .dark-theme .header-text h1 {
+        color: #ecf0f1;
+    }
+
+    .dark-theme .header-text p {
+        color: #95a5a6;
+    }
+
+    .dark-theme .entry-form {
+        background: #2c2c2c;
+    }
+
+    .dark-theme .title-input,
+    .dark-theme .content-editor {
+        background: #3a3a3a;
+        color: #ecf0f1;
+        border-color: #4a4a4a;
+    }
+
+    .dark-theme .mood-select,
+    .dark-theme .tag-input-container {
+        background: #3a3a3a;
+        color: #ecf0f1;
+        border-color: #4a4a4a;
+    }
+
+    .dark-theme .tag-input {
+        background: transparent;
+        color: #ecf0f1;
+    }
+
+    .dark-theme .toolbar-btn {
+        background: #3a3a3a;
+        color: #ecf0f1;
+        border-color: #4a4a4a;
+    }
+
+    .dark-theme .preview-content {
+        background: #3a3a3a;
+        color: #ecf0f1;
+        border-color: #4a4a4a;
+    }
+
+    .dark-theme .form-field label,
+    .dark-theme .editor-pane h3,
+    .dark-theme .preview-pane h3 {
+        color: #95a5a6;
+    }
+
+    .dark-theme .tag-suggestions {
+        background: #3a3a3a;
+        border-color: #4a4a4a;
+    }
+
+    .dark-theme .tag-suggestion:hover {
+        background: #4a4a4a;
+    }
+</style>
+
+@code {
+    private ElementReference contentTextArea;
+    private string title = "";
+    private string content = "";
+    private string renderedContent = "";
+    private string? mood = null;
+    private string newTagInput = "";
+    private List<Models.Tag> selectedTags = new();
+    private List<Models.Tag> availableTags = new();
+    private bool showTagSuggestions = false;
+    private bool saving = false;
+    private string errorMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        ThemeService.OnThemeChanged += StateHasChanged;
+        availableTags = await JournalService.GetAllTagsAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!string.IsNullOrWhiteSpace(content))
+        {
+            renderedContent = await JSRuntime.InvokeAsync<string>("markdownPreview.render", content);
+            StateHasChanged();
+        }
+    }
+
+    private async Task InsertMarkdown(string prefix, string suffix)
+    {
+        await JSRuntime.InvokeVoidAsync("markdownPreview.insertMarkdown", contentTextArea, prefix, suffix);
+    }
+
+    private void HandleTagKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(newTagInput))
+        {
+            AddNewTag();
+        }
+        else
+        {
+            showTagSuggestions = !string.IsNullOrWhiteSpace(newTagInput);
+            StateHasChanged();
+        }
+    }
+
+    private void AddNewTag()
+    {
+        var tagName = newTagInput.Trim();
+        if (string.IsNullOrWhiteSpace(tagName))
+            return;
+
+        var existingTag = availableTags.FirstOrDefault(t => t.Name.Equals(tagName, StringComparison.OrdinalIgnoreCase));
+        
+        if (existingTag != null)
+        {
+            if (!selectedTags.Contains(existingTag))
+            {
+                selectedTags.Add(existingTag);
+            }
+        }
+        else
+        {
+            var newTag = new Models.Tag { Name = tagName, Color = GetRandomColor() };
+            selectedTags.Add(newTag);
+            availableTags.Add(newTag);
+        }
+
+        newTagInput = "";
+        showTagSuggestions = false;
+        StateHasChanged();
+    }
+
+    private void AddExistingTag(Models.Tag tag)
+    {
+        if (!selectedTags.Contains(tag))
+        {
+            selectedTags.Add(tag);
+        }
+        newTagInput = "";
+        showTagSuggestions = false;
+        StateHasChanged();
+    }
+
+    private void RemoveTag(Models.Tag tag)
+    {
+        selectedTags.Remove(tag);
+        StateHasChanged();
+    }
+
+    private string GetRandomColor()
+    {
+        var colors = new[] { "#3498db", "#27ae60", "#9b59b6", "#e67e22", "#e74c3c", "#2980b9", "#16a085" };
+        return colors[Random.Shared.Next(colors.Length)];
+    }
+
+    private async Task HandleSave()
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            errorMessage = "Please enter a title for your entry";
+            return;
+        }
+
+        saving = true;
+        errorMessage = "";
+        StateHasChanged();
+
+        try
+        {
+            var tagNames = selectedTags.Select(t => t.Name).ToList();
+            var entry = await JournalService.CreateEntryAsync(title, content, mood, tagNames);
+            
+            // Clear draft if saved successfully
+            await JSRuntime.InvokeVoidAsync("autoSave.clear", "new-entry");
+            
+            Navigation.NavigateTo($"/entry/{entry.Id}");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to save entry: {ex.Message}";
+        }
+        finally
+        {
+            saving = false;
+            StateHasChanged();
+        }
+    }
+
+    private void HandleCancel()
+    {
+        Navigation.NavigateTo("/dashboard");
+    }
+
+    public void Dispose()
+    {
+        ThemeService.OnThemeChanged -= StateHasChanged;
+    }
+}

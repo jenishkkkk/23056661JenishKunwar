@@ -1,0 +1,18 @@
+﻿@page "/"
+@inject NavigationManager Navigation
+@inject AuthService AuthService
+
+@code {
+    protected override Task OnInitializedAsync()
+    {
+        if (AuthService.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/dashboard");
+        }
+        else
+        {
+            Navigation.NavigateTo("/login");
+        }
+        return Task.CompletedTask;
+    }
+}
