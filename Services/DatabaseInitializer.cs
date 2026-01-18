@@ -15,6 +15,22 @@ namespace Dailyupdate.Services
             {
                 await context.Database.MigrateAsync();
             }
+
+            // Seed default tags
+            if (!await context.Tags.AnyAsync())
+            {
+                var defaultTags = new[]
+                {
+                    new Models.Tag { Name = "Personal", Color = "#FF6B6B" },
+                    new Models.Tag { Name = "Work", Color = "#4ECDC4" },
+                    new Models.Tag { Name = "Ideas", Color = "#45B7D1" },
+                    new Models.Tag { Name = "Gratitude", Color = "#96CEB4" },
+                    new Models.Tag { Name = "Health", Color = "#FFEEAD" }
+                };
+
+                await context.Tags.AddRangeAsync(defaultTags);
+                await context.SaveChangesAsync();
+            }
         }
     }
 }

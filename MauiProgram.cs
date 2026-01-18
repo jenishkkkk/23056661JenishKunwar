@@ -27,6 +27,9 @@ namespace Dailyupdate
             builder.Services.AddScoped<ThemeService>();
             builder.Services.AddScoped<AuthService>();
             builder.Services.AddScoped<Dailyupdate.Services.JournalService>();
+            builder.Services.AddScoped<Dailyupdate.Services.PdfExportService>();
+
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();

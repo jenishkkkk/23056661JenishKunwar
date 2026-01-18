@@ -270,5 +270,12 @@ namespace Dailyupdate.Services
             var totalWords = entries.Sum(e => e.Content.Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Length);
             return Math.Round((double)totalWords / entries.Count);
         }
+
+        public async Task DeleteAllDataAsync()
+        {
+            _context.JournalEntries.RemoveRange(_context.JournalEntries);
+            _context.Tags.RemoveRange(_context.Tags);
+            await _context.SaveChangesAsync();
+        }
     }
 }

@@ -23,24 +23,23 @@
             @if (isFirstTime)
             {
                 <h2 class="welcome-text">Welcome!</h2>
-                <p class="instruction-text">Create a PIN to secure your journal (4-6 digits)</p>
+                <p class="instruction-text">Create a password to secure your journal</p>
             }
             else
             {
                 <h2 class="welcome-text">Welcome back</h2>
-                <p class="instruction-text">Enter your PIN to continue</p>
+                <p class="instruction-text">Enter your password to continue</p>
             }
             
             <div class="form-group">
-                <label class="form-label">PIN</label>
+                <label class="form-label">Password</label>
                 <div class="input-wrapper">
                     <input type="@(showPin ? "text" : "password")" 
                            class="pin-input" 
-                           placeholder="@(isFirstTime ? "Create a PIN" : "Enter your PIN")"
+                           placeholder="@(isFirstTime ? "Create a password" : "Enter your password")"
                            @bind="pinInput"
                            @bind:event="oninput"
                            @onkeypress="HandleKeyPress"
-                           maxlength="6"
                            autofocus />
                     <button type="button" class="toggle-visibility" @onclick="TogglePinVisibility">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -70,7 +69,7 @@
                 }
                 else
                 {
-                    <span>@(isFirstTime ? "Create PIN" : "Unlock Journal")</span>
+                    <span>@(isFirstTime ? "Create Password" : "Unlock Journal")</span>
                 }
             </button>
 
