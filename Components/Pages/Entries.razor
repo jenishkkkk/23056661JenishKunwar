@@ -7,151 +7,237 @@
 
 <PageTitle>All Entries</PageTitle>
 
-<div class="@($"entries-container {ThemeService.GetThemeClass()}")">
-    @* Shared sidebar component - same across all pages *@
-    @code {
-        private RenderFragment SharedSidebar => 
-    @<div class="sidebar">
-        <div class="sidebar-header">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-            </svg>
-            <span>Journal</span>
-        </div>
-        <nav class="sidebar-nav">
-            <a href="/dashboard" class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Dashboard</span></a>
-            <a href="/calendar" class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Calendar</span></a>
-            <a href="/new-entry" class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span>New Entry</span></a>
-            <a href="/entries" class="nav-item active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>All Entries</span></a>
-            <a href="/tags" class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg><span>Tags</span></a>
-        </nav>
-        <div class="sidebar-footer">
-            <a href="/settings" class="nav-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m9-9h-6m-6 0H3"/></svg><span>Settings</span></a>
-        </div>
+
+
+<div class="page-header">
+    <div class="header-text">
+        <h1 class="page-title">All Entries</h1>
+        <p class="page-subtitle">@entries.Count entries found</p>
     </div>
-    ;
-    }
-
-    @SharedSidebar
-
-    <div class="main-content">
-        <div class="content-header">
-            <div class="header-text">
-                <h1>All Entries</h1>
-                <p>@entries.Count entries found</p>
-            </div>
-            <div class="header-actions">
-                <ThemeToggle />
-                <button class="new-entry-btn" @onclick='() => Navigation.NavigateTo("/new-entry")'>+ New Entry</button>
-            </div>
-        </div>
-
-        <div class="filters">
-            <input type="text" class="search-input" placeholder="Search entries..." @bind="searchTerm" @bind:event="oninput" @onkeyup="HandleSearch" />
-            <select class="mood-filter" @bind="filterMood" @bind:after="ApplyFilters">
-                <option value="">All Moods</option>
-                <option value="Happy">😊 Happy</option>
-                <option value="Sad">😢 Sad</option>
-                <option value="Excited">🎉 Excited</option>
-                <option value="Grateful">🙏 Grateful</option>
-                <option value="Anxious">😰 Anxious</option>
-                <option value="Neutral">😐 Neutral</option>
-            </select>
-        </div>
-
-        @if (filteredEntries.Any())
-        {
-            <div class="entries-grid">
-                @foreach (var entry in filteredEntries)
-                {
-                    <div class="entry-card" @onclick="() => ViewEntry(entry.Id)">
-                        <div class="entry-card-header">
-                            <h3>@entry.Title</h3>
-                            <span class="entry-date">@entry.CreatedDate.ToString("MMM d, yyyy")</span>
-                        </div>
-                        <div class="entry-excerpt">@GetExcerpt(entry.Content)</div>
-                        @if (!string.IsNullOrEmpty(entry.Mood))
-                        {
-                            <div class="entry-mood">@GetMoodEmoji(entry.Mood) @entry.Mood</div>
-                        }
-                        @if (entry.Tags.Any())
-                        {
-                            <div class="entry-tags">
-                                @foreach (var tag in entry.Tags.Take(3))
-                                {
-                                    <span class="tag" style="background-color: @tag.Color">@tag.Name</span>
-                                }
-                                @if (entry.Tags.Count > 3)
-                                {
-                                    <span class="tag-more">+@(entry.Tags.Count - 3)</span>
-                                }
-                            </div>
-                        }
-                    </div>
-                }
-            </div>
-        }
-        else
-        {
-            <div class="empty-state">
-                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                </svg>
-                <h3>No entries found</h3>
-                <p>Start writing your first journal entry!</p>
-                <button class="new-entry-btn" @onclick='() => Navigation.NavigateTo("/new-entry")'>Create Entry</button>
-            </div>
-        }
+    <div class="header-actions">
+        <button class="btn-primary" @onclick='() => Navigation.NavigateTo("/new-entry")'>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            New Entry
+        </button>
     </div>
 </div>
 
-<style>
-    .entries-container { display: flex; height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; background: #f5f5f5; }
-    .sidebar { width: 220px; background: white; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; }
-    .sidebar-header { padding: 1.5rem; background: #34495e; color: white; display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 1.1rem; }
-    .sidebar-nav { flex: 1; padding: 1rem 0; }
-    .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.5rem; color: #2c3e50; text-decoration: none; transition: background 0.2s; font-size: 0.95rem; }
-    .nav-item:hover { background: #f8f9fa; }
-    .nav-item.active { background: #e3f2fd; color: #1976d2; font-weight: 600; }
-    .sidebar-footer { border-top: 1px solid #e0e0e0; padding-top: 0.5rem; }
-    .main-content { flex: 1; overflow-y: auto; padding: 2rem; }
-    .content-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; }
-    .header-text h1 { font-size: 2rem; font-weight: 700; color: #2c3e50; margin: 0 0 0.5rem 0; }
-    .header-text p { font-size: 1rem; color: #7f8c8d; margin: 0; }
-    .header-actions { display: flex; align-items: center; gap: 1rem; }
-    .new-entry-btn { background: #9B59B6; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.3s; }
-    .new-entry-btn:hover { background: #8e44ad; }
-    .filters { display: flex; gap: 1rem; margin-bottom: 2rem; }
-    .search-input, .mood-filter { padding: 0.75rem; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem; }
-    .search-input { flex: 1; }
-    .search-input:focus, .mood-filter:focus { outline: none; border-color: #9B59B6; }
-    .entries-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 1.5rem; }
-    .entry-card { background: white; border-radius: 12px; padding: 1.5rem; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); }
-    .entry-card:hover { border-color: #9B59B6; transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15); }
-    .entry-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
-    .entry-card-header h3 { font-size: 1.25rem; font-weight: 700; color: #2c3e50; margin: 0; }
-    .entry-date { color: #7f8c8d; font-size: 0.85rem; }
-    .entry-excerpt { color: #2c3e50; margin-bottom: 1rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    .entry-mood { color: #7f8c8d; font-size: 0.9rem; margin-bottom: 0.5rem; }
-    .entry-tags { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    .tag { padding: 0.25rem 0.75rem; border-radius: 12px; font-size: 0.85rem; color: white; font-weight: 500; }
-    .tag-more { color: #7f8c8d; font-size: 0.85rem; }
-    .empty-state { text-align: center; padding: 4rem 2rem; }
-    .empty-state svg { margin: 0 auto 1rem; color: #bdc3c7; }
-    .empty-state h3 { font-size: 1.5rem; color: #2c3e50; margin: 0 0 0.5rem 0; }
-    .empty-state p { color: #7f8c8d; margin: 0 0 2rem 0; }
+<div class="filters">
+    <div class="search-wrapper">
+        <input type="text" class="input-field search-input" placeholder="Search entries..." @bind="searchTerm" @bind:event="oninput" @onkeyup="HandleSearch" />
+        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+    </div>
+    <select class="input-field mood-filter" @bind="filterMood" @bind:after="ApplyFilters">
+        <option value="">All Moods</option>
+        <option value="Happy">😊 Happy</option>
+        <option value="Sad">😢 Sad</option>
+        <option value="Excited">🎉 Excited</option>
+        <option value="Grateful">🙏 Grateful</option>
+        <option value="Anxious">😰 Anxious</option>
+        <option value="Neutral">😐 Neutral</option>
+    </select>
+</div>
 
-    /* Dark theme */
-    .dark-theme .entries-container { background: #1a1a1a; }
-    .dark-theme .sidebar { background: #2c2c2c; border-right-color: #3a3a3a; }
-    .dark-theme .nav-item { color: #ecf0f1; }
-    .dark-theme .nav-item:hover { background: #3a3a3a; }
-    .dark-theme .nav-item.active { background: #3a3a3a; color: #64b5f6; }
-    .dark-theme .header-text h1, .dark-theme .entry-card-header h3, .dark-theme .empty-state h3 { color: #ecf0f1; }
-    .dark-theme .header-text p, .dark-theme .entry-excerpt { color: #95a5a6; }
-    .dark-theme .entry-card { background: #2c2c2c; }
-    .dark-theme .entry-card:hover { background: #3a3a3a; }
-    .dark-theme .search-input, .dark-theme .mood-filter { background: #3a3a3a; color: #ecf0f1; border-color: #4a4a4a; }
+@if (filteredEntries.Any())
+{
+    <div class="entries-grid">
+        @foreach (var entry in filteredEntries)
+        {
+            <div class="card entry-card" @onclick="() => ViewEntry(entry.Id)">
+                <div class="entry-card-header">
+                    <h3 class="entry-title">@entry.Title</h3>
+                    <span class="entry-date">@entry.CreatedDate.ToString("MMM d, yyyy")</span>
+                </div>
+                <div class="entry-excerpt">@GetExcerpt(entry.Content)</div>
+                <div class="entry-meta">
+                    @if (!string.IsNullOrEmpty(entry.Mood))
+                    {
+                        <div class="entry-mood">@GetMoodEmoji(entry.Mood) @entry.Mood</div>
+                    }
+                    @if (entry.Tags.Any())
+                    {
+                        <div class="entry-tags">
+                            @foreach (var tag in entry.Tags.Take(3))
+                            {
+                                <span class="tag" style="background-color: @tag.Color">@tag.Name</span>
+                            }
+                            @if (entry.Tags.Count > 3)
+                            {
+                                <span class="tag-more">+@(entry.Tags.Count - 3)</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+        </div>
+        <h3>No entries found</h3>
+        <p>Try adjusting your search or Filters, or start writing your first journal entry!</p>
+        <button class="btn-primary" @onclick='() => Navigation.NavigateTo("/new-entry")'>Create Entry</button>
+    </div>
+}
+
+<style>
+    .filters {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+    }
+
+    .search-wrapper {
+        flex: 1;
+        position: relative;
+        min-width: 250px;
+    }
+
+    .search-input {
+        padding-left: 2.75rem;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-secondary);
+        pointer-events: none;
+    }
+
+    .mood-filter {
+        width: 200px;
+        cursor: pointer;
+    }
+
+    .entries-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .entry-card {
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        transition: transform 0.2s, box-shadow 0.2s;
+        border: 1px solid var(--border-color);
+    }
+
+    .entry-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--accent-color);
+        box-shadow: var(--shadow-md);
+    }
+
+    .entry-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+
+    .entry-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .entry-date {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        white-space: nowrap;
+        margin-left: 1rem;
+    }
+
+    .entry-excerpt {
+        color: var(--text-secondary);
+        margin-bottom: 1.5rem;
+        line-height: 1.6;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        flex: 1;
+    }
+
+    .entry-meta {
+        margin-top: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .entry-mood {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .entry-tags {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .tag {
+        padding: 0.25rem 0.75rem;
+        border-radius: 99px;
+        font-size: 0.75rem;
+        color: white;
+        font-weight: 600;
+    }
+
+    .tag-more {
+        color: var(--text-muted);
+        font-size: 0.8rem;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--bg-card);
+        border-radius: var(--card-radius);
+        border: 1px dashed var(--border-color);
+    }
+
+    .empty-icon {
+        color: var(--text-muted);
+        margin-bottom: 1.5rem;
+        opacity: 0.5;
+    }
+
+    .empty-state h3 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 0.5rem 0;
+    }
+
+    .empty-state p {
+        color: var(--text-secondary);
+        margin: 0 0 2rem 0;
+    }
 </style>
 
 @code {

@@ -33,30 +33,19 @@
         gap: 0.5rem;
         padding: 0.5rem 1rem;
         background: transparent;
-        border: 2px solid #e0e0e0;
-        border-radius: 8px;
+        border: 2px solid var(--border-color);
+        border-radius: var(--btn-radius);
         cursor: pointer;
-        transition: all 0.3s;
-        color: #2c3e50;
+        transition: all 0.2s;
+        color: var(--text-primary);
         font-size: 0.9rem;
-        font-weight: 500;
+        font-weight: 600;
     }
 
     .theme-toggle-button:hover {
-        background: #f8f9fa;
-        border-color: #9B59B6;
-        color: #9B59B6;
-    }
-
-    .dark-theme .theme-toggle-button {
-        border-color: #4a4a4a;
-        color: #ecf0f1;
-    }
-
-    .dark-theme .theme-toggle-button:hover {
-        background: #3a3a3a;
-        border-color: #9B59B6;
-        color: #9B59B6;
+        background: var(--bg-card-hover);
+        border-color: var(--accent-color);
+        color: var(--accent-color);
     }
 </style>
 

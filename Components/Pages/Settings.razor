@@ -1,4 +1,5 @@
 @page "/settings"
+@using System.IO
 @inject Dailyupdate.Services.AuthService AuthService
 @inject Dailyupdate.Services.ThemeService ThemeService
 @inject Dailyupdate.Services.JournalService JournalService
@@ -7,155 +8,93 @@
 @inject IJSRuntime JSRuntime
 @implements IDisposable
 
-<div class="settings-container">
-    <div class="sidebar">
-        <div class="sidebar-header">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-            </svg>
-            <span>Journal</span>
-        </div>
-        <nav class="sidebar-nav">
-            <a href="/dashboard" class="nav-item">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-                </svg>
-                <span>Dashboard</span>
-            </a>
-            <a href="/new-entry" class="nav-item">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 5v14M5 12h14"/>
-                </svg>
-                <span>New Entry</span>
-            </a>
-            <a href="/entries" class="nav-item">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="8" y1="6" x2="21" y2="6"/>
-                    <line x1="8" y1="12" x2="21" y2="12"/>
-                    <line x1="8" y1="18" x2="21" y2="18"/>
-                    <line x1="3" y1="6" x2="3.01" y2="6"/>
-                    <line x1="3" y1="12" x2="3.01" y2="12"/>
-                    <line x1="3" y1="18" x2="3.01" y2="18"/>
-                </svg>
-                <span>All Entries</span>
-            </a>
-            <a href="/tags" class="nav-item">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
-                    <line x1="7" y1="7" x2="7.01" y2="7"/>
-                </svg>
-                <span>Tags</span>
-            </a>
-            <a href="/analytics" class="nav-item">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="18" y1="20" x2="18" y2="10"/>
-                    <line x1="12" y1="20" x2="12" y2="4"/>
-                    <line x1="6" y1="20" x2="6" y2="14"/>
-                </svg>
-                <span>Analytics</span>
-            </a>
-        </nav>
-        <div class="sidebar-footer">
-            <a href="/settings" class="nav-item active">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="3"/>
-                    <path d="M12 1v6m0 6v6m9-9h-6m-6 0H3"/>
-                </svg>
-                <span>Settings</span>
-            </a>
+
+<div class="page-header">
+    <div class="header-text">
+        <h1 class="page-title">Settings</h1>
+        <p class="page-subtitle">Customize your journaling experience</p>
+    </div>
+    <div class="header-actions">
+        <ThemeToggle />
+    </div>
+</div>
+
+<div class="settings-content">
+    <div class="settings-section">
+        <h2 class="section-title">Appearance</h2>
+        <div class="card settings-card">
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h3>Theme</h3>
+                    <p>Choose between light and dark mode</p>
+                </div>
+                <div class="theme-selector">
+                    <button class="theme-option @(!ThemeService.IsDarkMode ? "active" : "")" 
+                            @onclick="() => SetTheme(false)">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5"/>
+                            <line x1="12" y1="1" x2="12" y2="3"/>
+                            <line x1="12" y1="21" x2="12" y2="23"/>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        </svg>
+                        <span>Light</span>
+                    </button>
+                    <button class="theme-option @(ThemeService.IsDarkMode ? "active" : "")" 
+                            @onclick="() => SetTheme(true)">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                        </svg>
+                        <span>Dark</span>
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
-    <div class="main-content">
-        <div class="content-header">
-            <div class="header-text">
-                <h1>Settings</h1>
-                <p>Customize your journaling experience</p>
-            </div>
-            <div class="header-actions">
-                <ThemeToggle />
+    <div class="settings-section">
+        <h2 class="section-title">Security</h2>
+        <div class="card settings-card">
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h3>Password Protection</h3>
+                    <p>Update your password to keep your journal secure</p>
+                </div>
+                <button class="btn-primary" @onclick="() => ShowChangePasswordModal = true">Update Password</button>
             </div>
         </div>
+    </div>
 
-        <div class="settings-content">
-            <div class="settings-section">
-                <h2 class="section-title">Appearance</h2>
-                <div class="settings-card">
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <h3>Theme</h3>
-                            <p>Choose between light and dark mode</p>
-                        </div>
-                        <div class="theme-selector">
-                            <button class="theme-option @(!ThemeService.IsDarkMode ? "active" : "")" 
-                                    @onclick="() => SetTheme(false)">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <circle cx="12" cy="12" r="5"/>
-                                    <line x1="12" y1="1" x2="12" y2="3"/>
-                                    <line x1="12" y1="21" x2="12" y2="23"/>
-                                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
-                                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-                                </svg>
-                                <span>Light</span>
-                            </button>
-                            <button class="theme-option @(ThemeService.IsDarkMode ? "active" : "")" 
-                                    @onclick="() => SetTheme(true)">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                                </svg>
-                                <span>Dark</span>
-                            </button>
-                        </div>
-                    </div>
+    <div class="settings-section">
+        <h2 class="section-title">Data Management</h2>
+        <div class="card settings-card">
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h3>Export Data</h3>
+                    <p>Download your journal entries as PDF</p>
                 </div>
+                <button class="btn-secondary" @onclick="ExportPdf">Export PDF</button>
             </div>
+        </div>
+    </div>
 
-            <div class="settings-section">
-                <h2 class="section-title">Security</h2>
-                <div class="settings-card">
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <h3>Password Protection</h3>
-                            <p>Update your password to keep your journal secure</p>
-                        </div>
-                        <button class="action-button" @onclick="() => ShowChangePasswordModal = true">Update Password</button>
-                    </div>
+    <div class="settings-section danger-zone">
+        <h2 class="section-title text-danger">Danger Zone</h2>
+        <div class="card settings-card danger-card">
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h3>Lock App</h3>
+                    <p>Immediately lock the application</p>
                 </div>
+                <button class="btn-danger" @onclick="LockApp">Lock Now</button>
             </div>
-
-            <div class="settings-section">
-                <h2 class="section-title">Data Management</h2>
-                <div class="settings-card">
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <h3>Export Data</h3>
-                            <p>Download your journal entries as PDF</p>
-                        </div>
-                        <button class="action-button secondary" @onclick="ExportPdf">Export PDF</button>
-                    </div>
+            <div class="divider"></div>
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h3>Reset App</h3>
+                    <p>Permanently delete all entries and data</p>
                 </div>
-            </div>
-
-            <div class="settings-section danger-zone">
-                <h2 class="section-title text-danger">Danger Zone</h2>
-                <div class="settings-card danger-card">
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <h3>Lock App</h3>
-                            <p>Immediately lock the application</p>
-                        </div>
-                        <button class="action-button danger" @onclick="LockApp">Lock Now</button>
-                    </div>
-                    <div class="divider"></div>
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <h3>Reset App</h3>
-                            <p>Permanently delete all entries and data</p>
-                        </div>
-                        <button class="action-button danger-outline" @onclick="() => ShowResetConfirmation = true">Reset App</button>
-                    </div>
-                </div>
+                <button class="btn-danger-outline" @onclick="() => ShowResetConfirmation = true">Reset App</button>
             </div>
         </div>
     </div>
@@ -172,15 +111,15 @@
             <div class="modal-body">
                 <div class="form-group">
                     <label>Current Password</label>
-                    <input type="password" class="form-input" @bind="currentPassword" placeholder="Enter current password"/>
+                    <input type="password" class="input-field" @bind="currentPassword" placeholder="Enter current password"/>
                 </div>
                 <div class="form-group">
                     <label>New Password</label>
-                    <input type="password" class="form-input" @bind="newPassword" placeholder="Enter new password"/>
+                    <input type="password" class="input-field" @bind="newPassword" placeholder="Enter new password"/>
                 </div>
                 <div class="form-group">
                     <label>Confirm New Password</label>
-                    <input type="password" class="form-input" @bind="confirmPassword" placeholder="Confirm new password"/>
+                    <input type="password" class="input-field" @bind="confirmPassword" placeholder="Confirm new password"/>
                 </div>
                 @if (!string.IsNullOrEmpty(passwordErrorMessage))
                 {
@@ -215,64 +154,170 @@
 }
 
 <style>
-    /* Inherit existing styles and add new ones */
-    .settings-container { display: flex; height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; background: #f5f5f5; }
-    .sidebar { width: 220px; background: white; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; }
-    .sidebar-header { padding: 1.5rem; background: #34495e; color: white; display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 1.1rem; }
-    .sidebar-nav { flex: 1; padding: 1rem 0; }
-    .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.5rem; color: #2c3e50; text-decoration: none; transition: background 0.2s; font-size: 0.95rem; }
-    .nav-item:hover { background: #f8f9fa; }
-    .nav-item.active { background: #e3f2fd; color: #1976d2; font-weight: 600; }
-    .sidebar-footer { border-top: 1px solid #e0e0e0; padding-top: 0.5rem; }
-    .main-content { flex: 1; overflow-y: auto; padding: 2rem; }
-    .content-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; }
-    .header-text h1 { font-size: 2rem; font-weight: 700; color: #2c3e50; margin: 0 0 0.5rem 0; }
-    .header-text p { font-size: 1rem; color: #7f8c8d; margin: 0; }
-    .settings-content { max-width: 800px; }
+    .settings-content { max-width: 800px; margin: 0 auto; }
     .settings-section { margin-bottom: 2rem; }
-    .section-title { font-size: 1.5rem; font-weight: 600; color: #2c3e50; margin: 0 0 1rem 0; }
-    .text-danger { color: #e74c3c; }
-    .settings-card { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); }
-    .danger-card { border: 1px solid #fadbd8; }
-    .setting-item { display: flex; justify-content: space-between; align-items: center; gap: 2rem; }
-    .setting-info h3 { font-size: 1.1rem; font-weight: 600; color: #2c3e50; margin: 0 0 0.5rem 0; }
-    .setting-info p { font-size: 0.9rem; color: #7f8c8d; margin: 0; }
-    .theme-selector { display: flex; gap: 1rem; }
-    .theme-option { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 1rem 1.5rem; border: 2px solid #e0e0e0; border-radius: 12px; background: white; cursor: pointer; transition: all 0.3s; color: #2c3e50; }
-    .theme-option:hover { border-color: #9B59B6; }
-    .theme-option.active { border-color: #9B59B6; background: #f4ecf7; color: #9B59B6; }
-    .action-button { padding: 0.75rem 1.5rem; background: #9B59B6; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.3s; }
-    .action-button:hover { background: #8e44ad; }
-    .action-button.secondary { background: #34495e; }
-    .action-button.secondary:hover { background: #2c3e50; }
-    .action-button.danger { background: #e74c3c; }
-    .action-button.danger:hover { background: #c0392b; }
-    .action-button.danger-outline { background: transparent; border: 2px solid #e74c3c; color: #e74c3c; }
-    .action-button.danger-outline:hover { background: #fcebe9; }
-    .divider { height: 1px; background: #f0f0f0; margin: 1.5rem 0; }
-    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-    .modal-content { background: white; border-radius: 12px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; border-bottom: 1px solid #e0e0e0; }
-    .modal-header h3 { font-size: 1.5rem; font-weight: 600; color: #2c3e50; margin: 0; }
-    .modal-close { background: none; border: none; font-size: 2rem; color: #7f8c8d; cursor: pointer; line-height: 1; padding: 0; width: 32px; height: 32px; }
-    .modal-body { padding: 1.5rem; }
-    .form-group { margin-bottom: 1.5rem; }
-    .form-group label { display: block; font-weight: 600; color: #2c3e50; margin-bottom: 0.5rem; }
-    .form-input { width: 100%; padding: 0.75rem; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
-    .form-input:focus { outline: none; border-color: #9B59B6; }
-    .error-message { color: #e74c3c; font-size: 0.9rem; margin-top: 0.5rem; }
-    .modal-footer { display: flex; justify-content: flex-end; gap: 1rem; padding: 1.5rem; border-top: 1px solid #e0e0e0; }
-    .btn-primary { padding: 0.75rem 1.5rem; background: #9B59B6; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
-    .btn-secondary { padding: 0.75rem 1.5rem; background: #ecf0f1; color: #2c3e50; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
-    .btn-danger { padding: 0.75rem 1.5rem; background: #e74c3c; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
     
-    /* Dark Theme overrides */
-    .dark-theme .settings-container { background: #1a1a1a; }
-    .dark-theme .sidebar { background: #2c2c2c; border-right-color: #3a3a3a; }
-    .dark-theme .settings-card, .dark-theme .modal-content { background: #2c2c2c; }
-    .dark-theme .header-text h1, .dark-theme .section-title, .dark-theme .setting-info h3, .dark-theme .modal-header h3, .dark-theme .form-group label { color: #ecf0f1; }
-    .dark-theme .theme-option { background: #3a3a3a; border-color: #4a4a4a; color: #ecf0f1; }
-    .dark-theme .theme-option.active { background: #4a3a5a; border-color: #9B59B6; }
+    .section-title { 
+        font-size: 1.25rem; 
+        font-weight: 600; 
+        color: var(--text-primary); 
+        margin: 0 0 1rem 0; 
+    }
+    
+    .text-danger { color: var(--danger); }
+    
+    .danger-card { 
+        border: 1px solid rgba(239, 68, 68, 0.3); 
+        background: rgba(254, 242, 242, 0.5);
+    }
+    
+    :global(body.dark-theme) .danger-card {
+        background: rgba(127, 29, 29, 0.1);
+        border-color: rgba(127, 29, 29, 0.3);
+    }
+    
+    .setting-item { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        gap: 2rem; 
+        padding: 0.5rem 0;
+    }
+    
+    .setting-info h3 { 
+        font-size: 1rem; 
+        font-weight: 600; 
+        color: var(--text-primary); 
+        margin: 0 0 0.25rem 0; 
+    }
+    
+    .setting-info p { 
+        font-size: 0.9rem; 
+        color: var(--text-secondary); 
+        margin: 0; 
+    }
+    
+    .theme-selector { display: flex; gap: 1rem; }
+    
+    .theme-option { 
+        display: flex; 
+        flex-direction: column; 
+        align-items: center; 
+        gap: 0.5rem; 
+        padding: 1rem 1.5rem; 
+        border: 2px solid var(--border-color); 
+        border-radius: var(--btn-radius); 
+        background: var(--bg-card); 
+        cursor: pointer; 
+        transition: all 0.2s; 
+        color: var(--text-primary); 
+    }
+    
+    .theme-option:hover { 
+        border-color: var(--accent-color); 
+    }
+    
+    .theme-option.active { 
+        border-color: var(--accent-color); 
+        background: rgba(99, 102, 241, 0.05); 
+        color: var(--accent-color); 
+    }
+    
+    .btn-danger-outline {
+        background: transparent; 
+        border: 1px solid var(--danger); 
+        color: var(--danger);
+        padding: 0.75rem 1.5rem;
+        border-radius: var(--btn-radius);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .btn-danger-outline:hover {
+        background: rgba(239, 68, 68, 0.1);
+    }
+    
+    .divider { 
+        height: 1px; 
+        background: var(--border-color); 
+        margin: 1.5rem 0; 
+    }
+    
+    .modal-overlay { 
+        position: fixed; 
+        top: 0; 
+        left: 0; 
+        right: 0; 
+        bottom: 0; 
+        background: rgba(0, 0, 0, 0.5); 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        z-index: 1000; 
+        backdrop-filter: blur(2px);
+    }
+    
+    .modal-content { 
+        background: var(--bg-card); 
+        border-radius: var(--card-radius); 
+        width: 90%; 
+        max-width: 500px; 
+        max-height: 90vh; 
+        overflow-y: auto; 
+        box-shadow: var(--shadow-lg);
+        color: var(--text-primary);
+    }
+    
+    .modal-header { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        padding: 1.5rem; 
+        border-bottom: 1px solid var(--border-color); 
+    }
+    
+    .modal-header h3 { 
+        font-size: 1.25rem; 
+        font-weight: 600; 
+        margin: 0; 
+    }
+    
+    .modal-close { 
+        background: none; 
+        border: none; 
+        font-size: 1.5rem; 
+        color: var(--text-secondary); 
+        cursor: pointer; 
+        line-height: 1; 
+        padding: 0.5rem; 
+    }
+    
+    .modal-body { padding: 1.5rem; }
+    
+    .form-group { margin-bottom: 1.5rem; }
+    
+    .form-group label { 
+        display: block; 
+        font-weight: 600; 
+        color: var(--text-primary); 
+        margin-bottom: 0.5rem; 
+        font-size: 0.9rem;
+    }
+    
+    .error-message { 
+        color: var(--danger); 
+        font-size: 0.9rem; 
+        margin-top: 0.5rem; 
+    }
+    
+    .modal-footer { 
+        display: flex; 
+        justify-content: flex-end; 
+        gap: 1rem; 
+        padding: 1.5rem; 
+        border-top: 1px solid var(--border-color); 
+    }
 </style>
 
 @code {
